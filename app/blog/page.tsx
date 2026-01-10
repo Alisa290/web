@@ -1,17 +1,33 @@
 import Link from "next/link";
-import type { Post } from "../lib/posts";
-import DeleteButton from "@/app/components/DeleteButton";
+import DeleteButton from "@/app/components/DeleteButton"; // ✅ เพิ่มบรรทัดนี้
+
+type Post = {
+  slug: string;
+  title: string;
+  content: string;
+  date: string;
+  tags?: string[];
+};
 
 export default async function BlogPage() {
-  const res = await fetch("http://localhost:3000/api/posts", {
-    cache: "no-store",
-  });
+  let posts: Post[] = [];
 
-  if (!res.ok) {
-    throw new Error("Failed to fetch posts");
+  try {
+    const res = await fetch("http://localhost:3000/api/posts", {
+      cache: "no-store",
+    });
+
+    if (!res.ok) throw new Error("Fetch failed");
+
+    posts = await res.json();
+  } catch {
+    return (
+      <section className="container">
+        <h1>Blog</h1>
+        <p>โหลดข้อมูลไม่สำเร็จ</p>
+      </section>
+    );
   }
-
-  const posts = (await res.json()) as Post[];
 
   return (
     <section className="container">
@@ -20,42 +36,58 @@ export default async function BlogPage() {
         style={{ justifyContent: "space-between", alignItems: "center" }}
       >
         <h1>Blog</h1>
-        <Link className="btn" href="/blog/new">
+        <Link href="/blog/new" className="btn">
           + New
         </Link>
       </div>
 
-      <div className="grid">
-        {posts.map((p) => (
-          <article key={p.slug} className="card">
-            <h3>{p.title}</h3>
+      {posts.length === 0 ? (
+        <p style={{ marginTop: 24 }}>ยังไม่มีบทความ</p>
+      ) : (
+        <div className="grid">
+          {posts.map((p) => (
+            <article key={p.slug} className="card">
+              <h3>{p.title}</h3>
 
-            <p style={{ color: "#666" }}>{p.excerpt}</p>
+              <p style={{ color: "#9ca3af" }}>
+                <small>{p.date}</small>
+              </p>
 
-            <p>
-              <small>{p.date}</small>
-            </p>
+              {p.tags && p.tags.length > 0 && (
+                <div className="row" style={{ marginBottom: 10 }}>
+                  {p.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      style={{
+                        fontSize: 12,
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        background: "rgba(34,211,238,0.15)",
+                        color: "#22d3ee",
+                      }}
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
 
-            <div style={{ marginBottom: "0.5rem" }}>
-              {p.tags?.map((tag) => (
-                <span key={tag}>#{tag} </span>
-              ))}
-            </div>
+              {/* 🔽 เพิ่มปุ่มตรงนี้ (ไม่แก้ของเดิม) */}
+              <div className="row" style={{ gap: 8 }}>
+                <Link href={`/blog/${p.slug}`} className="btn">
+                  Read →
+                </Link>
 
-            <div style={{ display: "flex", gap: "8px" }}>
-              <Link className="btn" href={`/blog/${p.slug}`}>
-                Read →
-              </Link>
+                <Link href={`/blog/edit/${p.slug}`} className="btn outline">
+                  Edit
+                </Link>
 
-              <Link className="btn" href={`/blog/edit/${p.slug}`}>
-                Edit
-              </Link>
-
-              <DeleteButton slug={p.slug} />
-            </div>
-          </article>
-        ))}
-      </div>
+                <DeleteButton slug={p.slug} />
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
