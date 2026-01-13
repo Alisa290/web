@@ -6,22 +6,22 @@ export default function ThemeToggle() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
-    const saved = (localStorage.getItem("theme") as "dark" | "light") ?? "dark";
-    setTheme(saved);
-    document.documentElement.classList.toggle("dark", saved === "dark");
-    document.documentElement.classList.toggle("light", saved === "light");
+    const saved = localStorage.getItem("theme") as "dark" | "light" | null;
+    if (saved) {
+      setTheme(saved);
+      document.documentElement.className = saved;
+    }
   }, []);
 
-  function toggle() {
+  function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
+    document.documentElement.className = next;
     localStorage.setItem("theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-    document.documentElement.classList.toggle("light", next === "light");
   }
 
   return (
-    <button className="btn" onClick={toggle}>
+    <button className="btn outline" onClick={toggleTheme}>
       {theme === "dark" ? "🌙 Dark" : "☀️ Light"}
     </button>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 
 type Post = {
   slug: string;
@@ -12,8 +12,11 @@ type Post = {
 };
 
 export default function EditPostPage() {
-  const { slug } = useParams<{ slug: string }>(); // ✅ ใช้ useParams
   const router = useRouter();
+  const params = useParams();
+
+  const slug = params.slug as string;
+  const originalSlug = params.slug as string; // ✅ ชัดเจนว่าเป็น string
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,7 +29,10 @@ export default function EditPostPage() {
   // 🔹 โหลดข้อมูลเดิม
   useEffect(() => {
     async function loadPost() {
-      const res = await fetch(`/api/posts?slug=${slug}`);
+      const res = await fetch(`/api/posts?slug=${slug}`, {
+        cache: "no-store",
+      });
+
       const post: Post | null = await res.json();
 
       if (!post) {
@@ -38,43 +44,46 @@ export default function EditPostPage() {
       setTitle(post.title);
       setContent(post.content);
       setDate(post.date);
-      setTags(post.tags?.join(", ") || "");
+      setTags(Array.isArray(post.tags) ? post.tags.join(", ") : "");
       setLoading(false);
     }
 
-    if (slug) loadPost();
+    loadPost();
   }, [slug, router]);
 
-  // 🔹 บันทึกการแก้ไข
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
 
-    const newSlug = title
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+    // ✅ แปลง tags เป็น array ที่ถูกต้อง
+    const tagArray = tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
 
     await fetch("/api/posts", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        originalSlug: slug,
-        slug: newSlug,
+        originalSlug, // slug เดิม
+        slug,
         title,
         content,
         date,
-        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: tagArray, // ✅ ส่งเป็น array เท่านั้น
       }),
     });
 
-    router.push(`/blog/${newSlug}`);
+    router.push(`/blog/${slug}`);
     router.refresh();
   }
 
   if (loading) {
-    return <p style={{ padding: 40 }}>กำลังโหลด...</p>;
+    return (
+      <section className="container">
+        <p>กำลังโหลดข้อมูล...</p>
+      </section>
+    );
   }
 
   return (
@@ -83,32 +92,48 @@ export default function EditPostPage() {
         <h1>Edit Post</h1>
 
         <form onSubmit={handleSubmit} className="form">
-          <label>Title</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="form-group">
+            <label>Title</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+          </div>
 
-          <label>Content</label>
-          <textarea
-            rows={6}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
+          <div className="form-group">
+            <label>Content</label>
+            <textarea
+              rows={6}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              required
+            />
+          </div>
 
-          <label>Date</label>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <div className="form-group">
+            <label>Date</label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </div>
 
-          <label>Tags (คั่นด้วย ,)</label>
-          <input
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-          />
+          <div className="form-group">
+            <label>Tags (คั่นด้วย ,)</label>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+            />
+          </div>
 
-          <button className="btn primary" disabled={saving}>
-            {saving ? "Saving..." : "Update"}
-          </button>
+          <div className="form-actions">
+            <button className="btn primary" disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </div>
         </form>
       </article>
     </section>

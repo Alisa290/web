@@ -9,22 +9,17 @@ export type Post = {
   tags?: string[];
 };
 
-const filePath = path.join(process.cwd(), "data/posts.json");
+const filePath = path.join(process.cwd(), "app/data/posts.json");
 
 /* ===== Helper ===== */
 function readPosts(): Post[] {
-  if (!fs.existsSync(filePath)) {
-    return [];
-  }
+  if (!fs.existsSync(filePath)) return [];
 
   const data = fs.readFileSync(filePath, "utf-8").trim();
-  if (!data) {
-    return [];
-  }
+  if (!data) return [];
 
   return JSON.parse(data);
 }
-
 
 function writePosts(posts: Post[]) {
   fs.writeFileSync(filePath, JSON.stringify(posts, null, 2));

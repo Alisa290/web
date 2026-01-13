@@ -260,6 +260,13 @@ p {
   display: flex;
   justify-content: flex-end;
   margin-top: 10px;
+
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+.row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.card { padding:14px; border-radius:16px; background: var(--panel, #111827); }
+.btn { display:inline-block; padding:8px 12px; border:1px solid rgba(148,163,184,.35); border-radius:999px;
+text-decoration:none; color:inherit; }
+.btn:hover { border-color: var(--primary, #22d3ee); box-shadow: 0 0 0 6px rgba(34,211,238,.18); 
 }
 
 .btn.primary {
@@ -271,4 +278,37 @@ p {
   color: #0f172a;
 
   border-radius: 999px;
+}
+}
+/* ===== Light Theme ===== */
+html.light {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: rgba(0, 0, 0, 0.08);
+}
+
+/* ===== Dark Theme ===== */
+html.dark {
+  --bg: #020617;
+  --card: #020617;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+/* ===== ใช้กับทั้งเว็บ ===== */
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+small {
+  color: var(--muted);
 }

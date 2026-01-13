@@ -11,11 +11,13 @@ type Post = {
 export default async function BlogDetailPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  // ✅ ใช้ absolute URL (อาจารย์ชอบ)
+  // ⭐ สำคัญมาก
+  const { slug } = await params;
+
   const res = await fetch(
-    `http://localhost:3000/api/posts?slug=${params.slug}`,
+    `http://localhost:3000/api/posts?slug=${encodeURIComponent(slug)}`,
     { cache: "no-store" }
   );
 
@@ -25,8 +27,8 @@ export default async function BlogDetailPage({
     return (
       <section className="container">
         <h1>ไม่พบบทความ</h1>
-        <Link href="/blog" className="btn">
-          ← กลับหน้า Blog
+        <Link className="btn" href="/blog">
+          ← กลับไปหน้า Blog
         </Link>
       </section>
     );
@@ -40,8 +42,8 @@ export default async function BlogDetailPage({
         <p style={{ color: "#9ca3af" }}>{post.date}</p>
 
         {post.tags && (
-          <div className="row">
-            {post.tags.map(tag => (
+          <div className="row" style={{ gap: 8, marginBottom: 12 }}>
+            {post.tags.map((tag) => (
               <span key={tag} className="tag">
                 #{tag}
               </span>
@@ -51,7 +53,7 @@ export default async function BlogDetailPage({
 
         <p style={{ whiteSpace: "pre-line" }}>{post.content}</p>
 
-        <Link href="/blog" className="btn">
+        <Link className="btn" href="/blog">
           ← Back
         </Link>
       </article>

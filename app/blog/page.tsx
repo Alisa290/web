@@ -1,92 +1,170 @@
 import Link from "next/link";
-import DeleteButton from "@/app/components/DeleteButton"; // ✅ เพิ่มบรรทัดนี้
+import DeleteButton from "@/app/components/DeleteButton";
+import ThemeToggle from "@/app/components/ThemeToggle";
 
-type Post = {
-  slug: string;
-  title: string;
-  content: string;
-  date: string;
-  tags?: string[];
-};
+export default async function BlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string; q?: string }>;
+}) {
+  const { source: rawSource, q: rawQ } = await searchParams;
 
-export default async function BlogPage() {
-  let posts: Post[] = [];
+  const source = rawSource === "news" ? "news" : "products";
+  const q = rawQ ?? "";
 
-  try {
-    const res = await fetch("http://localhost:3000/api/posts", {
-      cache: "no-store",
-    });
+  const res = await fetch(
+    `http://localhost:3000/api/aggregate?source=${source}&q=${encodeURIComponent(q)}`,
+    { cache: "no-store" }
+  );
 
-    if (!res.ok) throw new Error("Fetch failed");
-
-    posts = await res.json();
-  } catch {
-    return (
-      <section className="container">
-        <h1>Blog</h1>
-        <p>โหลดข้อมูลไม่สำเร็จ</p>
-      </section>
-    );
-  }
+  const data = await res.json();
 
   return (
     <section className="container">
+      {/* ===== Header ===== */}
       <div
         className="row"
-        style={{ justifyContent: "space-between", alignItems: "center" }}
+        style={{
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 16,
+        }}
       >
-        <h1>Blog</h1>
-        <Link href="/blog/new" className="btn">
-          + New
-        </Link>
+        {/* ซ้าย */}
+        <h1>Blog Aggregator</h1>
+
+        {/* กลาง */}
+        <div className="row" style={{ gap: 8 }}>
+          <Link
+            className="btn"
+            href={`/blog?source=products&q=${encodeURIComponent(q)}`}
+          >
+            Products
+          </Link>
+
+          <Link
+            className="btn"
+            href={`/blog?source=news&q=${encodeURIComponent(q)}`}
+          >
+            News
+          </Link>
+
+          <Link className="btn primary" href="/blog/new">
+            + New
+          </Link>
+
+          {/* 🌙☀️ ปุ่มสลับโหมด */}
+          <ThemeToggle />
+        </div>
+
+        {/* ขวา */}
+        <form className="row" action="/blog" method="get">
+          <input type="hidden" name="source" value={source} />
+          <input name="q" defaultValue={q} placeholder="search..." />
+          <button className="btn" type="submit">
+            Search
+          </button>
+        </form>
       </div>
 
-      {posts.length === 0 ? (
-        <p style={{ marginTop: 24 }}>ยังไม่มีบทความ</p>
-      ) : (
-        <div className="grid">
-          {posts.map((p) => (
-            <article key={p.slug} className="card">
-              <h3>{p.title}</h3>
+      {/* ===== External ===== */}
+      <h2 style={{ marginTop: 24 }}>
+        {source === "news" ? "External News" : "External Products"}
+      </h2>
 
-              <p style={{ color: "#9ca3af" }}>
-                <small>{p.date}</small>
+      {q && (
+        <p style={{ color: "#9ca3af" }}>
+          ผลการค้นหา: <strong>{q}</strong>
+        </p>
+      )}
+
+      <div className="grid">
+        {data.external.map((x: any) => (
+          <article key={x.id} className="card">
+            {x.image && (
+              <img
+                src={x.image}
+                alt=""
+                style={{
+                  width: "100%",
+                  height: 160,
+                  objectFit: "contain",
+                }}
+              />
+            )}
+
+            <h3>{x.title}</h3>
+
+            {x.subtitle && (
+              <p>
+                <small>{x.subtitle}</small>
               </p>
+            )}
 
-              {p.tags && p.tags.length > 0 && (
-                <div className="row" style={{ marginBottom: 10 }}>
-                  {p.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      style={{
-                        fontSize: 12,
-                        padding: "4px 10px",
-                        borderRadius: 999,
-                        background: "rgba(34,211,238,0.15)",
-                        color: "#22d3ee",
-                      }}
+            {x.url && (
+              <a className="btn" href={x.url} target="_blank">
+                Open
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+
+      {/* ===== My Blog Posts (เฉพาะตอน News) ===== */}
+      {source === "news" && (
+        <>
+          <h2 style={{ marginTop: 32 }}>My Blog Posts</h2>
+
+          {data.internal.length === 0 ? (
+            <p style={{ color: "#9ca3af" }}>ยังไม่มีบทความ</p>
+          ) : (
+            <div className="grid">
+              {data.internal.map((p: any) => (
+                <article key={p.slug} className="card">
+                  <h3>{p.title}</h3>
+
+                  <p style={{ color: "#9ca3af" }}>
+                    <small>{p.date}</small>
+                  </p>
+
+                  {Array.isArray(p.tags) && p.tags.length > 0 && (
+                    <div className="row" style={{ marginBottom: 10 }}>
+                      {p.tags.map((tag: string) => (
+                        <span
+                          key={tag}
+                          style={{
+                            fontSize: 12,
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            background: "rgba(34,211,238,0.15)",
+                            color: "#22d3ee",
+                          }}
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="row" style={{ gap: 8 }}>
+                    <Link className="btn" href={`/blog/${p.slug}`}>
+                      Read →
+                    </Link>
+
+                    <Link
+                      className="btn outline"
+                      href={`/blog/edit/${p.slug}`}
                     >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
+                      Edit
+                    </Link>
 
-              {/* 🔽 เพิ่มปุ่มตรงนี้ (ไม่แก้ของเดิม) */}
-              <div className="row" style={{ gap: 8 }}>
-                <Link href={`/blog/${p.slug}`} className="btn">
-                  Read →
-                </Link>
-
-                <Link href={`/blog/edit/${p.slug}`} className="btn outline">
-                  Edit
-                </Link>
-
-                <DeleteButton slug={p.slug} />
-              </div>
-            </article>
-          ))}
-        </div>
+                    <DeleteButton slug={p.slug} />
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
