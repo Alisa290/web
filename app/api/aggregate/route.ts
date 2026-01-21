@@ -11,7 +11,7 @@ export async function GET(req: Request) {
 
   const q = url.searchParams.get("q")?.trim() || "";
 
-  // ✅ ดึง blog ของหนูเสมอ
+  
   const internal = getPosts();
 
   try {
